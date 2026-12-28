@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenith Dashboard — Server Control Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            discord: '#5865F2',
+            'discord-hover': '#4752C4',
+            surface: '#0B0E14',
+            card: '#121722',
+            border: '#1E2638',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0B0E14; color: #E2E8F0; font-family: 'Inter', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- Sidebar -->
+  <aside class="w-full md:w-64 bg-card border-b md:border-b-0 md:border-r border-border flex flex-col shrink-0">
+    <div class="h-16 px-5 flex items-center justify-between border-b border-border">
+      <a href="/" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-discord flex items-center justify-center">
+          <i data-lucide="shield-check" class="w-4 h-4 text-white"></i>
+        </div>
+        <span class="font-bold text-white tracking-tight">ZENITH</span>
+      </a>
+      {% if is_demo %}
+        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Demo</span>
+      {% endif %}
+    </div>
+
+    <!-- Server Selector -->
+    <div class="p-4 border-b border-border">
+      <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Active Server</label>
+      <select id="guild-select" onchange="loadGuildData()" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-discord">
+        {% for g in guilds %}
+          <option value="{{ g.id }}">{{ g.name }}</option>
+        {% endfor %}
+        {% if not guilds %}
+          <option value="">No manageable servers</option>
+        {% endif %}
+      </select>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="p-3 space-y-1 flex-1">
+      <button onclick="switchSection('overview')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium bg-discord/15 text-indigo-300">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview &amp; Stats
+      </button>
+      <button onclick="switchSection('commands')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-surface hover:text-white">
+        <i data-lucide="terminal" class="w-4 h-4"></i> Custom Commands
+      </button>
+      <button onclick="switchSection('responders')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-surface hover:text-white">
+        <i data-lucide="message-square-reply" class="w-4 h-4"></i> Auto-Responders
+      </button>
+      <button onclick="switchSection('antinuke')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-surface hover:text-white">
+        <i data-lucide="shield-alert" class="w-4 h-4"></i> Antinuke Security
+      </button>
+      <button onclick="switchSection('utilities')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-surface hover:text-white">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> AI, Games &amp; Utils
+      </button>
+    </nav>
+
+    <!-- User Footer -->
+    <div class="p-4 border-t border-border flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-discord/30 flex items-center justify-center text-xs font-bold text-indigo-200 shrink-0">
+          {{ (user.global_name or user.username)[:2] | upper }}
+        </div>
+        <div class="truncate">
+          <p class="text-xs font-semibold text-white truncate">{{ user.global_name or user.username }}</p>
+          <p class="text-[10px] text-slate-500 truncate">ID: {{ user.id }}</p>
+        </div>
+      </div>
+      <a href="/logout" title="Logout" class="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-surface transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-emerald-600 text-white text-sm font-medium shadow-xl"></div>
+
+    <!-- SECTION: OVERVIEW -->
+    <section id="sec-overview" class="space-y-6">
+      <div>
+        <h1 class="text-2xl font-bold text-white">Server Overview</h1>
+        <p class="text-sm text-slate-400">Live status and message activity synced with Supabase.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <p class="text-xs text-slate-400 font-medium">Custom Commands</p>
+          <p id="stat-cmds" class="text-3xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <p class="text-xs text-slate-400 font-medium">Auto-Responders</p>
+          <p id="stat-resps" class="text-3xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <p class="text-xs text-slate-400 font-medium">Antinuke Status</p>
+          <p id="stat-antinuke" class="text-xl font-bold text-slate-300 mt-2">Disabled</p>
+        </div>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border">
+        <h2 class="text-lg font-bold text-white mb-4">Top Message Leaderboard (!lbm)</h2>
+        <div id="leaderboard-list" class="space-y-2 text-sm text-slate-400">
+          Loading leaderboard...
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: CUSTOM COMMANDS -->
+    <section id="sec-commands" class="hidden space-y-6">
+      <div>
+        <h1 class="text-2xl font-bold text-white">Custom Commands (!custom)</h1>
+        <p class="text-sm text-slate-400">Create server-specific commands with optional <code class="text-indigo-400">!</code> prefix and actions.</p>
+      </div>
+
+      <form onsubmit="saveCommand(event)" class="p-6 rounded-2xl bg-card border border-border grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Trigger Word</label>
+          <input id="cmd-name" required placeholder="e.g. hello, kickuser" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Action Type</label>
+          <select id="cmd-action" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white">
+            <option value="reply">reply (Send message)</option>
+            <option value="kick">kick (Kick mentioned user)</option>
+            <option value="ban">ban (Ban mentioned user)</option>
+            <option value="toggle_role">toggle_role (Add/Remove role)</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-medium text-slate-400 mb-1">Response Text / Role Name or ID</label>
+          <input id="cmd-val" placeholder="Reply text OR Role Name/ID for toggle_role" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="cmd-prefix" checked class="rounded bg-surface border-border text-discord" />
+          <label for="cmd-prefix" class="text-sm text-slate-300">Require <code class="text-indigo-400">!</code> prefix</label>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="px-5 py-2 rounded-lg bg-discord hover:bg-discord-hover text-white text-sm font-semibold transition">Save Command</button>
+        </div>
+      </form>
+
+      <div class="p-6 rounded-2xl bg-card border border-border">
+        <h2 class="text-lg font-bold text-white mb-4">Active Custom Commands</h2>
+        <div id="commands-list" class="space-y-2.5 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- SECTION: AUTO-RESPONDERS -->
+    <section id="sec-responders" class="hidden space-y-6">
+      <div>
+        <h1 class="text-2xl font-bold text-white">Auto-Responders</h1>
+        <p class="text-sm text-slate-400">Automatically reply when messages match keywords (<code class="text-indigo-400">exact</code>, <code class="text-indigo-400">start</code>, or <code class="text-indigo-400">anywhere</code>).</p>
+      </div>
+
+      <form onsubmit="saveResponder(event)" class="p-6 rounded-2xl bg-card border border-border grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Keyword / Phrase</label>
+          <input id="resp-kw" required placeholder="e.g. discord link, rules" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Match Type</label>
+          <select id="resp-match" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white">
+            <option value="anywhere">anywhere</option>
+            <option value="exact">exact</option>
+            <option value="start">start</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-medium text-slate-400 mb-1">Bot Response</label>
+          <textarea id="resp-text" required rows="2" placeholder="What Zenith should reply..." class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white"></textarea>
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+          <button type="submit" class="px-5 py-2 rounded-lg bg-discord hover:bg-discord-hover text-white text-sm font-semibold transition">Save Responder</button>
+        </div>
+      </form>
+
+      <div class="p-6 rounded-2xl bg-card border border-border">
+        <h2 class="text-lg font-bold text-white mb-4">Active Auto-Responders</h2>
+        <div id="responders-list" class="space-y-2.5 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- SECTION: ANTINUKE -->
+    <section id="sec-antinuke" class="hidden space-y-6">
+      <div>
+        <h1 class="text-2xl font-bold text-white">Antinuke Security (!antinuke)</h1>
+        <p class="text-sm text-slate-400">Configure real-time raid protection, punishment mode, and rate-limit thresholds.</p>
+      </div>
+
+      <form onsubmit="saveAntinuke(event)" class="p-6 rounded-2xl bg-card border border-border space-y-5">
+        <div class="flex items-center justify-between p-4 rounded-xl bg-surface border border-border">
+          <div>
+            <p class="font-semibold text-white">Enable Antinuke Protection</p>
+            <p class="text-xs text-slate-400">Monitors bans, kicks, channel/role deletions, webhooks, and bot additions.</p>
+          </div>
+          <input type="checkbox" id="an-enabled" class="w-5 h-5 accent-discord" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Punishment Mode</label>
+            <select id="an-punishment" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white">
+              <option value="quarantine">Quarantine (Strip Roles)</option>
+              <option value="ban">Ban Offender</option>
+              <option value="kick">Kick Offender</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Isolation / Quarantine Role ID</label>
+            <input id="an-qrole" placeholder="Role ID (optional)" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Security Log Channel ID</label>
+            <input id="an-logch" placeholder="Channel ID (optional)" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="px-6 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">Save Security Config</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SECTION: UTILITIES -->
+    <section id="sec-utilities" class="hidden space-y-6">
+      <div>
+        <h1 class="text-2xl font-bold text-white">AI, Games &amp; Utilities</h1>
+        <p class="text-sm text-slate-400">Quick reference for in-Discord interactive modules.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <h3 class="font-bold text-white mb-2">AI Server Architect (/build)</h3>
+          <p class="text-slate-400">Use <code class="text-indigo-400">/build &lt;prompt&gt;</code> in Discord to generate roles, categories, channels, and permissions with Gemini AI (50k weekly credits).</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <h3 class="font-bold text-white mb-2">Advanced Giveaways (/giveaway create)</h3>
+          <p class="text-slate-400">Supports required roles, server booster checks, bypass roles, extra entries, and custom embed colors.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <h3 class="font-bold text-white mb-2">Voice TTS &amp; Anonymous DM</h3>
+          <p class="text-slate-400">Run <code class="text-indigo-400">!join</code> to read chat aloud in voice, or <code class="text-indigo-400">!dm @user|@role|all &lt;msg&gt;</code> for anonymous DMs.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-card border border-border">
+          <h3 class="font-bold text-white mb-2">P2P Loans &amp; 25+ Arcade Games</h3>
+          <p class="text-slate-400">Use <code class="text-indigo-400">!requestloan</code>, <code class="text-indigo-400">!repayloan</code>, <code class="text-indigo-400">!ttt</code>, <code class="text-indigo-400">!connect4</code>, <code class="text-indigo-400">!wordle</code>, <code class="text-indigo-400">!spyfall</code>, and more.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    function switchSection(name) {
+      document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('sec-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('bg-discord/15', 'text-indigo-300');
+        b.classList.add('text-slate-400');
+      });
+      event.currentTarget.classList.add('bg-discord/15', 'text-indigo-300');
+      event.currentTarget.classList.remove('text-slate-400');
+    }
+
+    function getGuildId() {
+      return document.getElementById('guild-select').value;
+    }
+
+    async function loadGuildData() {
+      const gid = getGuildId();
+      if (!gid) return;
+
+      // Overview
+      const ov = await (await fetch(`/api/guild/${gid}/overview`)).json();
+      document.getElementById('stat-cmds').textContent = ov.commands_count ?? 0;
+      document.getElementById('stat-resps').textContent = ov.responders_count ?? 0;
+      const anEl = document.getElementById('stat-antinuke');
+      anEl.textContent = ov.antinuke_enabled ? 'Active / Protected' : 'Disabled';
+      anEl.className = ov.antinuke_enabled ? 'text-xl font-bold text-emerald-400 mt-2' : 'text-xl font-bold text-rose-400 mt-2';
+
+      const lbEl = document.getElementById('leaderboard-list');
+      if (ov.leaderboard && ov.leaderboard.length) {
+        lbEl.innerHTML = ov.leaderboard.map((u, i) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-surface border border-border">
+            <span class="text-white font-medium">#${i + 1} &bull; User ID: <code class="text-indigo-400">${u.user_id}</code></span>
+            <span class="text-emerald-400 font-semibold">${u.total_messages} msgs</span>
+          </div>
+        `).join('');
+      } else {
+        lbEl.innerHTML = '<p class="text-slate-500">No message stats recorded yet for this server.</p>';
+      }
+
+      // Commands
+      const cmds = await (await fetch(`/api/guild/${gid}/commands`)).json();
+      document.getElementById('commands-list').innerHTML = cmds.length ? cmds.map(c => `
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-surface border border-border">
+          <div>
+            <code class="text-indigo-400 font-bold">${c.use_prefix ? '!' : ''}${c.command_name}</code>
+            <span class="ml-2 text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">${c.action_type}</span>
+            <p class="text-xs text-slate-400 mt-1">${c.extra_val || '(No extra value)'}</p>
+          </div>
+          <button onclick="deleteCommand('${c.command_name}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 text-xs font-semibold">Delete</button>
+        </div>
+      `).join('') : '<p class="text-slate-500">No custom commands configured.</p>';
+
+      // Responders
+      const resps = await (await fetch(`/api/guild/${gid}/responders`)).json();
+      document.getElementById('responders-list').innerHTML = resps.length ? resps.map(r => `
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-surface border border-border">
+          <div>
+            <code class="text-emerald-400 font-bold">${r.keyword}</code>
+            <span class="ml-2 text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">${r.match_type}</span>
+            <p class="text-xs text-slate-400 mt-1">${r.response}</p>
+          </div>
+          <button onclick="deleteResponder('${r.keyword}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 text-xs font-semibold">Delete</button>
+        </div>
+      `).join('') : '<p class="text-slate-500">No auto-responders configured.</p>';
+
+      // Antinuke
+      const an = await (await fetch(`/api/guild/${gid}/antinuke`)).json();
+      document.getElementById('an-enabled').checked = !!an.enabled;
+      document.getElementById('an-punishment').value = an.punishment || 'quarantine';
+      document.getElementById('an-qrole').value = an.quarantine_role_id || '';
+      document.getElementById('an-logch').value = an.log_channel_id || '';
+    }
+
+    async function saveCommand(e) {
+      e.preventDefault();
+      const gid = getGuildId();
+      await fetch(`/api/guild/${gid}/commands`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          command_name: document.getElementById('cmd-name').value,
+          action_type: document.getElementById('cmd-action').value,
+          extra_val: document.getElementById('cmd-val').value,
+          use_prefix: document.getElementById('cmd-prefix').checked
+        })
+      });
+      e.target.reset();
+      showToast('Custom command saved!');
+      loadGuildData();
+    }
+
+    async function deleteCommand(name) {
+      const gid = getGuildId();
+      await fetch(`/api/guild/${gid}/commands`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command_name: name })
+      });
+      showToast('Command deleted.');
+      loadGuildData();
+    }
+
+    async function saveResponder(e) {
+      e.preventDefault();
+      const gid = getGuildId();
+      await fetch(`/api/guild/${gid}/responders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keyword: document.getElementById('resp-kw').value,
+          match_type: document.getElementById('resp-match').value,
+          response: document.getElementById('resp-text').value
+        })
+      });
+      e.target.reset();
+      showToast('Auto-responder saved!');
+      loadGuildData();
+    }
+
+    async function deleteResponder(kw) {
+      const gid = getGuildId();
+      await fetch(`/api/guild/${gid}/responders`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keyword: kw })
+      });
+      showToast('Auto-responder deleted.');
+      loadGuildData();
+    }
+
+    async function saveAntinuke(e) {
+      e.preventDefault();
+      const gid = getGuildId();
+      await fetch(`/api/guild/${gid}/antinuke`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: document.getElementById('an-enabled').checked,
+          punishment: document.getElementById('an-punishment').value,
+          quarantine_role_id: document.getElementById('an-qrole').value || null,
+          log_channel_id: document.getElementById('an-logch').value || null
+        })
+      });
+      showToast('Antinuke settings updated!');
+      loadGuildData();
+    }
+
+    loadGuildData();
+  </script>
+</body>
+</html>
