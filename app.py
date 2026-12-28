@@ -28,6 +28,7 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", secrets.token_hex(32))
 DISCORD_CLIENT_ID = os.getenv("DISCORD_CLIENT_ID", "")
 DISCORD_CLIENT_SECRET = os.getenv("DISCORD_CLIENT_SECRET", "")
 DISCORD_REDIRECT_URI = os.getenv("DISCORD_REDIRECT_URI", "http://localhost:5000/callback")
+DISCORD_BOT_TOKEN = os.getenv("DISCORD_BOT_TOKEN", "")
 DISCORD_API_BASE = "https://discord.com/api/v10"
 
 OWNER_ID = str(os.getenv("OWNER_ID", "1304013684577665074"))
@@ -99,20 +100,45 @@ def user_can_manage_guild(guild_id: str) -> bool:
     return False
 
 
+def get_bot_stats():
+    """Fetch live bot profile and guild list using DISCORD_BOT_TOKEN."""
+    if not DISCORD_BOT_TOKEN:
+        return {"online": False, "username": "Zenith", "avatar_url": None, "guild_count": 0, "member_count": 0, "guild_ids": set()}
+    headers = {"Authorization": f"Bot {DISCORD_BOT_TOKEN}"}
+    try:
+        me_resp = requests.get(f"{DISCORD_API_BASE}/users/@me", headers=headers, timeout=6)
+        guilds_resp = requests.get(f"{DISCORD_API_BASE}/users/@me/guilds?with_counts=true", headers=headers, timeout=6)
+        me = me_resp.json() if me_resp.status_code == 200 else {}
+        bot_guilds = guilds_resp.json() if guilds_resp.status_code == 200 and isinstance(guilds_resp.json(), list) else []
+        avatar_url = f"https://cdn.discordapp.com/avatars/{me['id']}/{me['avatar']}.png" if me.get("id") and me.get("avatar") else None
+        total_members = sum(g.get("approximate_member_count", 0) for g in bot_guilds)
+        return {
+            "online": me_resp.status_code == 200,
+            "username": me.get("username", "Zenith"),
+            "avatar_url": avatar_url,
+            "guild_count": len(bot_guilds),
+            "member_count": total_members,
+            "guild_ids": {str(g["id"]) for g in bot_guilds},
+        }
+    except Exception as e:
+        print(f"[BOT STATS] Error: {e}")
+        return {"online": False, "username": "Zenith", "avatar_url": None, "guild_count": 0, "member_count": 0, "guild_ids": set()}
+
+
 # ==========================================
 # PUBLIC & OAUTH2 ROUTES
 # ==========================================
 @app.route("/")
 def index():
     user = session.get("user")
-    oauth_configured = bool(DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET)
-    return render_template("index.html", user=user, oauth_configured=oauth_configured)
+    bot_stats = get_bot_stats()
+    return render_template("index.html", user=user, bot_stats=bot_stats)
 
 
 @app.route("/login")
 def login():
     if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET:
-        return redirect(url_for("demo_login"))
+        return "Discord OAuth2 is not configured. Set DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET.", 500
     state = secrets.token_urlsafe(16)
     session["oauth_state"] = state
     params = {
@@ -160,25 +186,6 @@ def callback():
 
     session["user"] = user_resp.json()
     session["guilds"] = guilds_resp.json() if guilds_resp.status_code == 200 else []
-    session["is_demo"] = False
-    return redirect(url_for("dashboard"))
-
-
-@app.route("/demo-login")
-def demo_login():
-    """Allows previewing the dashboard when Discord OAuth2 env vars are not yet configured."""
-    as_owner = request.args.get("owner") == "1"
-    session["user"] = {
-        "id": OWNER_ID if as_owner else "999888777666555444",
-        "username": "1_solas" if as_owner else "ServerAdmin",
-        "global_name": "1_solas (Owner)" if as_owner else "Server Admin",
-        "avatar": None,
-    }
-    session["guilds"] = [
-        {"id": "1404532672415400017", "name": "Zenith HQ", "owner": True, "permissions": "8", "icon": None},
-        {"id": "1388654994307158156", "name": "Community Lounge", "owner": False, "permissions": "32", "icon": None},
-    ]
-    session["is_demo"] = True
     return redirect(url_for("dashboard"))
 
 
@@ -206,17 +213,35 @@ def policy():
 def dashboard():
     user = session["user"]
     all_guilds = session.get("guilds", [])
-    manageable_guilds = [
-        g for g in all_guilds
-        if g.get("owner") or (int(g.get("permissions", 0)) & 0x8) or (int(g.get("permissions", 0)) & 0x20)
-    ]
+    bot_stats = get_bot_stats()
+    bot_guild_ids = bot_stats["guild_ids"]
+
+    manageable_guilds = []
+    for g in all_guilds:
+        perms = int(g.get("permissions", 0))
+        is_guild_owner = bool(g.get("owner"))
+        is_admin = bool(perms & 0x8)
+        is_manage_server = bool(perms & 0x20)
+        if is_guild_owner or is_admin or is_manage_server:
+            role_label = "Owner" if is_guild_owner else ("Administrator" if is_admin else "Manage Server")
+            manageable_guilds.append({
+                "id": g["id"],
+                "name": g["name"],
+                "icon": g.get("icon"),
+                "role_label": role_label,
+                "bot_present": (str(g["id"]) in bot_guild_ids) if DISCORD_BOT_TOKEN else True,
+            })
+
+    # Sort so servers where the bot is present appear first
+    manageable_guilds.sort(key=lambda x: (not x["bot_present"], x["name"].lower()))
     is_owner = str(user.get("id")) == OWNER_ID
     return render_template(
         "dashboard.html",
         user=user,
         guilds=manageable_guilds,
+        bot_stats=bot_stats,
+        client_id=DISCORD_CLIENT_ID,
         is_owner=is_owner,
-        is_demo=session.get("is_demo", False),
     )
 
 
