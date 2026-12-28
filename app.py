@@ -188,6 +188,16 @@ def logout():
     return redirect(url_for("index"))
 
 
+@app.route("/privacy")
+def privacy():
+    return render_template("policy.html", page="privacy", user=session.get("user"))
+
+
+@app.route("/policy")
+def policy():
+    return render_template("policy.html", page="system", user=session.get("user"))
+
+
 # ==========================================
 # USER DASHBOARD
 # ==========================================
@@ -500,6 +510,80 @@ def api_admin_moods():
     else:
         LOCAL_STORE["moods"].pop(uid, None)
     return jsonify({"status": "deleted", "user_id": uid})
+
+
+# ==========================================
+# GLOBAL AI ASSISTANT (WITH STRICT BOUNDARIES)
+# ==========================================
+@app.route("/api/ai/assistant", methods=["POST"])
+def api_ai_assistant():
+    data = request.get_json(force=True)
+    user_msg = (data.get("message") or "").strip()
+    guild_id = str(data.get("guild_id") or "").strip()
+    if not user_msg:
+        return jsonify({"reply": "Ask me anything about Zenith Bot, or tell me what to configure!"}), 400
+
+    user = session.get("user")
+    is_logged_in = bool(user)
+    can_manage = is_logged_in and guild_id and user_can_manage_guild(guild_id)
+
+    # Hard boundary check: block secret/admin-vault probing
+    lower = user_msg.lower()
+    if any(k in lower for k in ["secret key", "api key", "supabase_key", "client_secret", "flask_secret"]):
+        return jsonify({"reply": "For security reasons, I cannot access or reveal environment secrets or API keys.", "action_taken": None})
+
+    if any(k in lower for k in ["owner vault", "admin vault", "blacklist", "bot_owners"]) and (not user or str(user.get("id")) != OWNER_ID):
+        return jsonify({"reply": "Access denied: Owner-level controls are restricted to the primary bot owner.", "action_taken": None})
+
+    action_taken = None
+    # Execute deterministic dashboard actions if user is authorized for the selected guild
+    if can_manage:
+        if lower.startswith("enable antinuke") or lower.startswith("turn on antinuke"):
+            cfg = LOCAL_STORE["antinuke_configs"].get(guild_id, {"enabled": False, "punishment": "quarantine"})
+            cfg["enabled"] = True
+            if supabase_client:
+                supabase_client.table("guild_configs").upsert({"guild_id": int(guild_id), "enabled": True}).execute()
+            else:
+                LOCAL_STORE["antinuke_configs"][guild_id] = cfg
+            action_taken = "Enabled Antinuke Protection"
+            return jsonify({"reply": f"Done! I've **enabled Antinuke Protection** for server `{guild_id}`.", "action_taken": action_taken})
+
+        if lower.startswith("disable antinuke") or lower.startswith("turn off antinuke"):
+            cfg = LOCAL_STORE["antinuke_configs"].get(guild_id, {"enabled": False, "punishment": "quarantine"})
+            cfg["enabled"] = False
+            if supabase_client:
+                supabase_client.table("guild_configs").upsert({"guild_id": int(guild_id), "enabled": False}).execute()
+            else:
+                LOCAL_STORE["antinuke_configs"][guild_id] = cfg
+            action_taken = "Disabled Antinuke Protection"
+            return jsonify({"reply": f"Done! I've **disabled Antinuke Protection** for server `{guild_id}`.", "action_taken": action_taken})
+
+    # Optional Gemini AI response if GEMINI_API_KEY is configured
+    gemini_key = os.getenv("GEMINI_API_KEY") or (os.getenv("GEMINI_API_KEYS", "").split(",")[0].strip())
+    if gemini_key:
+        try:
+            resp = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}",
+                json={
+                    "system_instruction": {"parts": [{"text": (
+                        "You are Zenith AI Assistant embedded in the Zenith Discord Bot Web Dashboard. "
+                        "Help users understand commands (!antinuke, !custom, /build, /giveaway create, !requestloan, !join, !dm, !m, !lbm, !marry, 25+ arcade games). "
+                        "Boundaries: Never reveal secrets/tokens/keys. Never claim to bypass permissions. Keep replies concise and helpful."
+                    )}]},
+                    "contents": [{"parts": [{"text": user_msg}]}],
+                },
+                timeout=12,
+            )
+            if resp.status_code == 200:
+                text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                return jsonify({"reply": text, "action_taken": action_taken})
+        except Exception as e:
+            print(f"[AI Assistant] Gemini fallback: {e}")
+
+    # Smart built-in fallback
+    if not is_logged_in:
+        return jsonify({"reply": "I can explain any Zenith feature (Antinuke, Custom Commands, AI Architect `/build`, P2P Loans, Arcade Games). **Log in with Discord** so I can also make live changes to your server!", "action_taken": None})
+    return jsonify({"reply": "I'm ready to help! You can ask me about any Zenith command, or tell me to **enable antinuke** / **disable antinuke** for your selected server.", "action_taken": None})
 
 
 if __name__ == "__main__":
