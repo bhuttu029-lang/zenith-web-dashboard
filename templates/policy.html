@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenith Bot — Privacy &amp; System Policy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { background-color: #0B0E14; color: #E2E8F0; font-family: 'Inter', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="border-b border-[#1E2638] bg-[#121722]/80 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="/" class="font-bold text-white flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-5 h-5 text-indigo-400"></i> ZENITH
+      </a>
+      <div class="flex items-center gap-4 text-sm">
+        <a href="/privacy" class="{% if page == 'privacy' %}text-indigo-400 font-semibold{% else %}text-slate-400 hover:text-white{% endif %}">Privacy Policy</a>
+        <a href="/policy" class="{% if page == 'system' %}text-indigo-400 font-semibold{% else %}text-slate-400 hover:text-white{% endif %}">System Policy</a>
+        <a href="/" class="px-3 py-1.5 rounded-lg bg-[#0B0E14] border border-[#1E2638] text-slate-300 hover:text-white">Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6 py-12 space-y-8 flex-1">
+    {% if page == 'privacy' %}
+    <div>
+      <h1 class="text-3xl font-bold text-white mb-2">Privacy Policy</h1>
+      <p class="text-sm text-slate-400">How Zenith Bot &amp; Web Dashboard collect, store, and protect your Discord data.</p>
+    </div>
+    <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+      <div class="p-6 rounded-2xl bg-[#121722] border border-[#1E2638]">
+        <h2 class="text-lg font-bold text-white mb-2">1. Discord OAuth2 Data</h2>
+        <p>When you log in with Discord, we request only <code class="text-indigo-400">identify</code> and <code class="text-indigo-400">guilds</code> scopes to verify your identity and list servers where you hold <code class="text-indigo-400">Administrator</code> or <code class="text-indigo-400">Manage Guild</code> permissions. We never store your Discord password.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-[#121722] border border-[#1E2638]">
+        <h2 class="text-lg font-bold text-white mb-2">2. Supabase Cloud Storage</h2>
+        <p>Server configurations (<code class="text-indigo-400">server_custom_commands</code>, <code class="text-indigo-400">server_custom_responders</code>, <code class="text-indigo-400">guild_configs</code>), moderation logs (<code class="text-indigo-400">warnings</code>, <code class="text-indigo-400">mod_logs</code>), and activity counters (<code class="text-indigo-400">user_message_stats</code>) are stored in Supabase solely to power bot features.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-[#121722] border border-[#1E2638]">
+        <h2 class="text-lg font-bold text-white mb-2">3. AI Processing</h2>
+        <p>Prompts sent to Zenith AI (<code class="text-indigo-400">/build</code>, AI chat, or the Web AI Assistant) are processed via Google Gemini API. Environment secrets, tokens, and private owner controls are strictly excluded from AI access.</p>
+      </div>
+    </div>
+    {% else %}
+    <div>
+      <h1 class="text-3xl font-bold text-white mb-2">System Policy &amp; Boundaries</h1>
+      <p class="text-sm text-slate-400">Operational rules, Antinuke enforcement, and AI Assistant boundaries.</p>
+    </div>
+    <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+      <div class="p-6 rounded-2xl bg-[#121722] border border-[#1E2638]">
+        <h2 class="text-lg font-bold text-white mb-2">1. Antinuke &amp; Security Enforcement</h2>
+        <p>Zenith monitors audit logs for mass bans, kicks, channel/role deletions, unauthorized webhooks, and bot additions. Non-whitelisted actions exceeding configured thresholds trigger automatic <code class="text-rose-400">quarantine</code>, <code class="text-rose-400">ban</code>, or <code class="text-rose-400">kick</code>.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-[#121722] border border-[#1E2638]">
+        <h2 class="text-lg font-bold text-white mb-2">2. AI Assistant Boundaries</h2>
+        <p>The embedded AI Assistant can only modify settings for servers where you are an authenticated Administrator/Manager. It cannot access the hidden Owner Master Vault, reveal API keys, or bypass Discord role hierarchy.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-[#121722] border border-[#1E2638]">
+        <h2 class="text-lg font-bold text-white mb-2">3. Fair Use &amp; Economy</h2>
+        <p>AI Server Architect (<code class="text-indigo-400">/build</code>) is rate-limited to 150,000 weekly credits (50,000 per build). P2P Loans require valid collateral and automatically liquidate upon expiration.</p>
+      </div>
+    </div>
+    {% endif %}
+  </main>
+
+  {% include 'ai_widget.html' %}
+  <script>lucide.createIcons();</script>
+</body>
+</html>

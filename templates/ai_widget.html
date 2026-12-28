@@ -1,0 +1,75 @@
+<!-- Floating Zenith AI Assistant Widget -->
+<div id="zenith-ai-root" class="fixed bottom-5 right-5 z-50">
+  <!-- Toggle Button -->
+  <button onclick="toggleZenithAI()" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-600 to-cyan-500 text-white shadow-2xl shadow-indigo-500/40 flex items-center justify-center hover:scale-105 transition-transform">
+    <i data-lucide="bot" class="w-6 h-6"></i>
+  </button>
+
+  <!-- Chat Panel -->
+  <div id="zenith-ai-panel" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 rounded-2xl bg-[#121722]/95 backdrop-blur-xl border border-[#2A344A] shadow-2xl overflow-hidden flex flex-col">
+    <div class="px-4 py-3 bg-gradient-to-r from-indigo-600/30 to-purple-600/30 border-b border-[#2A344A] flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="font-bold text-sm text-white">Zenith AI Assistant</span>
+      </div>
+      <button onclick="toggleZenithAI()" class="text-slate-400 hover:text-white text-xs">Close</button>
+    </div>
+
+    <div id="zenith-ai-messages" class="p-4 space-y-3 h-72 overflow-y-auto text-xs">
+      <div class="p-3 rounded-xl bg-[#0B0E14] border border-[#1E2638] text-slate-300">
+        Hi! I'm <strong>Zenith AI</strong>. Ask me about any command, or tell me to <em>"enable antinuke"</em> / <em>"disable antinuke"</em> on your selected server.
+      </div>
+    </div>
+
+    <div class="px-3 pb-2 flex flex-wrap gap-1.5">
+      <button onclick="sendQuickAI('Enable antinuke')" class="px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-[#1E2638] text-[11px] text-indigo-300 hover:border-indigo-500">Enable Antinuke</button>
+      <button onclick="sendQuickAI('Explain /build')" class="px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-[#1E2638] text-[11px] text-indigo-300 hover:border-indigo-500">Explain /build</button>
+      <button onclick="sendQuickAI('How do P2P loans work?')" class="px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-[#1E2638] text-[11px] text-indigo-300 hover:border-indigo-500">P2P Loans</button>
+    </div>
+
+    <form onsubmit="submitZenithAI(event)" class="p-3 border-t border-[#1E2638] flex gap-2">
+      <input id="zenith-ai-input" placeholder="Ask or command Zenith AI..." class="flex-1 bg-[#0B0E14] border border-[#1E2638] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Send</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  function toggleZenithAI() {
+    document.getElementById('zenith-ai-panel').classList.toggle('hidden');
+  }
+  function sendQuickAI(text) {
+    document.getElementById('zenith-ai-input').value = text;
+    submitZenithAI(new Event('submit'));
+  }
+  async function submitZenithAI(e) {
+    e.preventDefault();
+    const input = document.getElementById('zenith-ai-input');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+
+    const box = document.getElementById('zenith-ai-messages');
+    box.innerHTML += `<div class="p-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-100 ml-6">${msg}</div>`;
+    box.scrollTop = box.scrollHeight;
+
+    const guildSelect = document.getElementById('guild-select');
+    const guildId = guildSelect ? guildSelect.value : '';
+
+    try {
+      const res = await fetch('/api/ai/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg, guild_id: guildId })
+      });
+      const data = await res.json();
+      box.innerHTML += `<div class="p-3 rounded-xl bg-[#0B0E14] border border-[#1E2638] text-slate-300 mr-4">${data.reply}</div>`;
+      if (data.action_taken && typeof loadGuildData === 'function') {
+        loadGuildData();
+      }
+    } catch {
+      box.innerHTML += `<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 mr-4">Connection error. Please try again.</div>`;
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+</script>

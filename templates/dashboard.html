@@ -37,22 +37,28 @@
         </div>
         <span class="font-bold text-white tracking-tight">ZENITH</span>
       </a>
-      {% if is_demo %}
-        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Demo</span>
-      {% endif %}
+      <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{ 'bg-emerald-500/20 text-emerald-300' if bot_stats.online else 'bg-slate-700 text-slate-300' }}">
+        {{ 'Online' if bot_stats.online else 'Standby' }}
+      </span>
     </div>
 
     <!-- Server Selector -->
-    <div class="p-4 border-b border-border">
-      <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Active Server</label>
-      <select id="guild-select" onchange="loadGuildData()" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-discord">
+    <div class="p-4 border-b border-border space-y-2">
+      <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active Server (Manage Server)</label>
+      <select id="guild-select" onchange="onGuildChange()" class="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-discord">
         {% for g in guilds %}
-          <option value="{{ g.id }}">{{ g.name }}</option>
+          <option value="{{ g.id }}" data-present="{{ '1' if g.bot_present else '0' }}" data-role="{{ g.role_label }}">
+            {{ g.name }} ({{ g.role_label }}){% if not g.bot_present %} — Bot Not Added{% endif %}
+          </option>
         {% endfor %}
         {% if not guilds %}
-          <option value="">No manageable servers</option>
+          <option value="">No Manage Server permissions found</option>
         {% endif %}
       </select>
+      <div id="guild-perm-badge" class="text-[11px] text-indigo-300 font-medium"></div>
+      <a id="invite-bot-link" href="https://discord.com/oauth2/authorize?client_id={{ client_id }}&permissions=8&scope=bot%20applications.commands" target="_blank" class="hidden w-full text-center py-1.5 rounded-lg bg-discord hover:bg-discord-hover text-white text-xs font-semibold transition">
+        + Invite Zenith to Server
+      </a>
     </div>
 
     <!-- Navigation -->
@@ -97,9 +103,16 @@
 
     <!-- SECTION: OVERVIEW -->
     <section id="sec-overview" class="space-y-6">
-      <div>
-        <h1 class="text-2xl font-bold text-white">Server Overview</h1>
-        <p class="text-sm text-slate-400">Live status and message activity synced with Supabase.</p>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Server Overview</h1>
+          <p class="text-sm text-slate-400">Live bot statistics and server activity synced with Supabase.</p>
+        </div>
+        <div class="flex items-center gap-3 px-4 py-2 rounded-xl bg-card border border-border text-xs">
+          <span class="text-slate-400">Global Bot: <strong class="text-white">{{ bot_stats.guild_count }}</strong> Servers</span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400"><strong class="text-emerald-400">{{ "{:,}".format(bot_stats.member_count) }}</strong> Members</span>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -268,6 +281,7 @@
     </section>
   </main>
 
+  {% include 'ai_widget.html' %}
   <script>
     lucide.createIcons();
 
@@ -291,6 +305,22 @@
 
     function getGuildId() {
       return document.getElementById('guild-select').value;
+    }
+
+    function onGuildChange() {
+      const sel = document.getElementById('guild-select');
+      const opt = sel.options[sel.selectedIndex];
+      const badge = document.getElementById('guild-perm-badge');
+      const inv = document.getElementById('invite-bot-link');
+      if (opt && opt.value) {
+        badge.textContent = `Permission: ${opt.dataset.role || 'Manager'}`;
+        if (opt.dataset.present === '0') {
+          inv.classList.remove('hidden');
+        } else {
+          inv.classList.add('hidden');
+        }
+      }
+      onGuildChange();
     }
 
     async function loadGuildData() {
@@ -366,7 +396,7 @@
       });
       e.target.reset();
       showToast('Custom command saved!');
-      loadGuildData();
+      onGuildChange();
     }
 
     async function deleteCommand(name) {
@@ -377,7 +407,7 @@
         body: JSON.stringify({ command_name: name })
       });
       showToast('Command deleted.');
-      loadGuildData();
+      onGuildChange();
     }
 
     async function saveResponder(e) {
@@ -394,7 +424,7 @@
       });
       e.target.reset();
       showToast('Auto-responder saved!');
-      loadGuildData();
+      onGuildChange();
     }
 
     async function deleteResponder(kw) {
@@ -405,7 +435,7 @@
         body: JSON.stringify({ keyword: kw })
       });
       showToast('Auto-responder deleted.');
-      loadGuildData();
+      onGuildChange();
     }
 
     async function saveAntinuke(e) {
@@ -422,10 +452,10 @@
         })
       });
       showToast('Antinuke settings updated!');
-      loadGuildData();
+      onGuildChange();
     }
 
-    loadGuildData();
+    onGuildChange();
   </script>
 </body>
 </html>
