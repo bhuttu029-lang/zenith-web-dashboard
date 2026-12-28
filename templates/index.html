@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenith Bot — Enterprise Discord Control & Security Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            discord: '#5865F2',
+            'discord-hover': '#4752C4',
+            surface: '#0B0E14',
+            card: '#121722',
+            border: '#1E2638',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0B0E14; color: #E2E8F0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(18, 23, 34, 0.78); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08); }
+    .gradient-text { background: linear-gradient(135deg, #60A5FA 0%, #5865F2 50%, #A855F7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-discord selection:text-white">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 glass border-b border-border">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-discord to-purple-600 flex items-center justify-center shadow-lg shadow-discord/25">
+          <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+        </div>
+        <span class="font-bold text-xl tracking-tight text-white">ZENITH <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-discord/20 text-indigo-300 ml-1">v3.0</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+        <a href="#features" class="hover:text-white transition">Features</a>
+        <a href="#commands" class="hover:text-white transition">Commands</a>
+        <a href="#architecture" class="hover:text-white transition">Cloud Sync</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        {% if user %}
+          <a href="/dashboard" class="px-4 py-2 rounded-lg bg-discord hover:bg-discord-hover text-white text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-discord/20">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            Open Dashboard
+          </a>
+        {% else %}
+          <a href="/login" class="px-4 py-2 rounded-lg bg-discord hover:bg-discord-hover text-white text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-discord/20">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            Login with Discord
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden pt-20 pb-24 px-6">
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-discord/20 via-transparent to-transparent pointer-events-none"></div>
+    <div class="max-w-5xl mx-auto text-center relative z-10">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card border border-border text-xs font-medium text-indigo-300 mb-6">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Supabase Cloud-Synchronized • 24/7 Active
+      </div>
+      <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight mb-6">
+        All-in-One <span class="gradient-text">Discord Security,</span><br/>AI &amp; Server Control Suite
+      </h1>
+      <p class="text-lg text-slate-400 max-w-2xl mx-auto mb-10">
+        Manage Antinuke protection, custom commands, auto-responders, AI server architecture, P2P loans, giveaways, and live message stats — all from one sleek web dashboard.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        {% if user %}
+          <a href="/dashboard" class="px-7 py-3.5 rounded-xl bg-discord hover:bg-discord-hover text-white font-semibold transition flex items-center gap-2.5 shadow-xl shadow-discord/30">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+            Go to Control Panel
+          </a>
+        {% else %}
+          <a href="/login" class="px-7 py-3.5 rounded-xl bg-discord hover:bg-discord-hover text-white font-semibold transition flex items-center gap-2.5 shadow-xl shadow-discord/30">
+            <i data-lucide="log-in" class="w-5 h-5"></i>
+            {% if oauth_configured %}Login with Discord{% else %}Launch Web Dashboard{% endif %}
+          </a>
+          {% if not oauth_configured %}
+          <a href="/demo-login?owner=1" class="px-6 py-3.5 rounded-xl bg-card hover:bg-slate-800 border border-border text-slate-200 font-semibold transition flex items-center gap-2">
+            <i data-lucide="eye" class="w-5 h-5 text-indigo-400"></i>
+            Preview Demo (Owner)
+          </a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Grid -->
+  <section id="features" class="py-16 px-6 max-w-7xl mx-auto w-full">
+    <div class="text-center mb-12">
+      <h2 class="text-3xl font-bold text-white mb-3">Everything Zenith Does</h2>
+      <p class="text-slate-400">8 integrated modules powered by discord.py, Gemini AI, and Supabase.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center mb-4">
+          <i data-lucide="shield-alert" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">Antinuke Security</h3>
+        <p class="text-sm text-slate-400">Real-time rate limiting for bans, kicks, channel/role nukes, webhooks, and unauthorized bots with auto-quarantine.</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-4">
+          <i data-lucide="terminal" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">Custom Studio</h3>
+        <p class="text-sm text-slate-400">Build custom commands (reply, kick, ban, toggle_role) and smart auto-responders (exact, start, anywhere) synced to Supabase.</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center mb-4">
+          <i data-lucide="coins" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">Economy &amp; P2P Loans</h3>
+        <p class="text-sm text-slate-400">Full banking, crypto, casino, boss raids, plus collateral-backed Peer-to-Peer loans with automatic liquidation.</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-4">
+          <i data-lucide="sparkles" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">AI Architect &amp; Companion</h3>
+        <p class="text-sm text-slate-400">Gemini-powered <code class="text-emerald-300">/build</code> server layout generator, live web search chat, and interactive embed/giveaway builders.</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center mb-4">
+          <i data-lucide="gamepad-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">25+ Arcade Games</h3>
+        <p class="text-sm text-slate-400">Trivia, Wordle, Hangman, Tic-Tac-Toe, Connect4, RPS, Spyfall, Hot Potato, Minesweeper, and Math Sprint.</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center mb-4">
+          <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">Activity &amp; Leaderboards</h3>
+        <p class="text-sm text-slate-400">Tracks daily, weekly, monthly, and all-time message counts per server with <code class="text-purple-300">!m</code> and <code class="text-purple-300">!lbm</code>.</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-pink-500/15 text-pink-400 flex items-center justify-center mb-4">
+          <i data-lucide="volume-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">Auto-TTS &amp; Anon DM</h3>
+        <p class="text-sm text-slate-400">Voice channel text-to-speech (<code class="text-pink-300">!join</code>) and anonymous role/all-member DM broadcasting (<code class="text-pink-300">!dm</code>).</p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-card border border-border hover:border-discord/50 transition">
+        <div class="w-11 h-11 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center mb-4">
+          <i data-lucide="database-backup" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white mb-2">Backup &amp; Moderation</h3>
+        <p class="text-sm text-slate-400">Full JSON server backup &amp; restore, warnings, purge, nuke, lock/unlock, marriage system, and ticket support.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Command Explorer -->
+  <section id="commands" class="py-16 px-6 max-w-6xl mx-auto w-full">
+    <div class="rounded-2xl bg-card border border-border p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Command Reference</h2>
+          <p class="text-sm text-slate-400">Explore every command available across your Zenith Bot modules.</p>
+        </div>
+        <div class="flex flex-wrap gap-2" id="cmd-tabs">
+          <button onclick="showTab('security')" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-discord text-white">Antinuke</button>
+          <button onclick="showTab('custom')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-surface text-slate-300 hover:text-white">Custom &amp; Utils</button>
+          <button onclick="showTab('economy')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-surface text-slate-300 hover:text-white">Economy &amp; Loans</button>
+          <button onclick="showTab('arcade')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-surface text-slate-300 hover:text-white">Arcade (25+)</button>
+        </div>
+      </div>
+
+      <div id="cmd-content" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm"></div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-border py-8 px-6 text-center text-xs text-slate-500">
+    <p>Zenith Bot Web Control Suite &bull; Built for Discord + Supabase</p>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+
+    const COMMANDS = {
+      security: [
+        { cmd: "!antinuke", desc: "Open interactive server security dashboard & thresholds" },
+        { cmd: "!q @user [reason]", desc: "Quarantine member, strip roles & assign isolation role" },
+        { cmd: "!uq @user", desc: "Unquarantine member & restore original roles" },
+        { cmd: "!whitelist", desc: "Configure global or action-specific immunity" },
+        { cmd: "!globalwhitelist @user", desc: "Grant universal immunity across all vectors" },
+        { cmd: "!audit [@user]", desc: "Run server security posture or user risk audit" },
+        { cmd: "!kick / !ban / !softban", desc: "Moderation actions with Supabase logging" },
+        { cmd: "!warn / !warnings / !clearwarns", desc: "Manage persistent member infractions" }
+      ],
+      custom: [
+        { cmd: "!custom", desc: "Create/delete custom commands & auto-responders" },
+        { cmd: "/build <prompt>", desc: "AI Server Architect (wipes & builds full layout)" },
+        { cmd: "/giveaway create", desc: "Deploy giveaway with role/boost requirements" },
+        { cmd: "!embedded", desc: "Interactive modal-based Discord embed builder" },
+        { cmd: "!join", desc: "Join voice channel & read chat aloud (Auto-TTS)" },
+        { cmd: "!dm @user|@role|all <msg>", desc: "Send anonymous direct messages" },
+        { cmd: "!m [@user] / !lbm", desc: "View message stats & server leaderboard" },
+        { cmd: "!poll / !remindme / !afk", desc: "Community polls, timed reminders & AFK status" }
+      ],
+      economy: [
+        { cmd: "!requestloan @lender <amt> <int%> <hrs> <asset>", desc: "Request collateral-backed P2P loan" },
+        { cmd: "!repayloan <loan_id>", desc: "Repay active loan & unlock collateral" },
+        { cmd: "!myloans", desc: "View active borrowed & lent contracts" },
+        { cmd: "!profile / !daily / !work", desc: "Manage wallet, bank & career" },
+        { cmd: "!crypto / !buycrypto / !sellcrypto", desc: "Trade harmonic crypto assets" },
+        { cmd: "!marry @user / !divorce / !ship", desc: "Relationship & ring tier system" }
+      ],
+      arcade: [
+        { cmd: "!trivia / !scramble / !hangman", desc: "Solo trivia & word decoding challenges" },
+        { cmd: "!ttt @user / !connect4 @user", desc: "Interactive 2-player board duels" },
+        { cmd: "!rps @user / !react / !memory", desc: "Secret RPS, reflex & memory tests" },
+        { cmd: "!wordle / !minesweeper / !decrypt", desc: "5-letter Wordle, Minesweeper & Caesar cipher" },
+        { cmd: "!spyfall / !hotpotato / !wyr / !tod", desc: "Multiplayer party & social games" },
+        { cmd: "!typeracer / !mathsprint / !flagquiz", desc: "Speed typing, math & geography" }
+      ]
+    };
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-discord', 'text-white');
+        b.classList.add('bg-surface', 'text-slate-300');
+      });
+      event.target.classList.add('bg-discord', 'text-white');
+      event.target.classList.remove('bg-surface', 'text-slate-300');
+
+      const container = document.getElementById('cmd-content');
+      container.innerHTML = COMMANDS[tab].map(item => `
+        <div class="p-3.5 rounded-xl bg-surface border border-border flex items-start justify-between gap-4">
+          <div>
+            <code class="text-indigo-400 font-semibold">${item.cmd}</code>
+            <p class="text-slate-400 text-xs mt-1">${item.desc}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Initialize first tab
+    document.getElementById('cmd-content').innerHTML = COMMANDS.security.map(item => `
+      <div class="p-3.5 rounded-xl bg-surface border border-border flex items-start justify-between gap-4">
+        <div>
+          <code class="text-indigo-400 font-semibold">${item.cmd}</code>
+          <p class="text-slate-400 text-xs mt-1">${item.desc}</p>
+        </div>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>
