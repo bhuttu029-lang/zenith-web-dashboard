@@ -94,14 +94,8 @@
         {% else %}
           <a href="/login" class="px-7 py-3.5 rounded-xl bg-discord hover:bg-discord-hover text-white font-semibold transition flex items-center gap-2.5 shadow-xl shadow-discord/30">
             <i data-lucide="log-in" class="w-5 h-5"></i>
-            {% if oauth_configured %}Login with Discord{% else %}Launch Web Dashboard{% endif %}
+            Login with Discord
           </a>
-          {% if not oauth_configured %}
-          <a href="/demo-login?owner=1" class="px-6 py-3.5 rounded-xl bg-card hover:bg-slate-800 border border-border text-slate-200 font-semibold transition flex items-center gap-2">
-            <i data-lucide="eye" class="w-5 h-5 text-indigo-400"></i>
-            Preview Demo (Owner)
-          </a>
-          {% endif %}
         {% endif %}
       </div>
     </div>
