@@ -1,0 +1,15 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  # Type-checks the functions. Netlify bundles them itself, so nothing is written to disk.
+  command = "npm run build"
+  # Every page is rendered by a function; this folder only holds static files, if any are added.
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  # The pages function reads the HTML templates at runtime.
+  included_files = ["templates/*.html"]
