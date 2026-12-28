@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zenith — Owner Master Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { background-color: #09090B; color: #F4F4F5; font-family: 'Inter', system-ui, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen p-6 md:p-10">
+  <div class="max-w-5xl mx-auto space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+          <i data-lucide="crown" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold text-white">Owner Master Vault</h1>
+          <p class="text-xs text-zinc-400">Restricted to Primary Owner ID: <code class="text-amber-400">{{ owner_id }}</code></p>
+        </div>
+      </div>
+      <a href="/dashboard" class="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-sm text-zinc-200 transition">Back to Dashboard</a>
+    </div>
+
+    <!-- Global Maintenance -->
+    <div class="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-bold text-white">Global Maintenance Mode</h2>
+        <p class="text-xs text-zinc-400">When enabled, non-owners receive a maintenance notice on bot commands.</p>
+      </div>
+      <button id="maint-btn" onclick="toggleMaintenance()" class="px-5 py-2.5 rounded-xl font-semibold text-sm transition bg-zinc-800 text-white">
+        Loading...
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Bot Owners -->
+      <div class="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-4">
+        <h2 class="text-lg font-bold text-white">Bot Owners (!owner add/remove)</h2>
+        <form onsubmit="addOwner(event)" class="flex gap-2">
+          <input id="owner-uid" required placeholder="Discord User ID" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold">Add</button>
+        </form>
+        <div id="owners-list" class="space-y-2 text-sm"></div>
+      </div>
+
+      <!-- Blacklist -->
+      <div class="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-4">
+        <h2 class="text-lg font-bold text-white">Blacklisted Users (!mercy)</h2>
+        <form onsubmit="addBlacklist(event)" class="flex gap-2">
+          <input id="bl-uid" required placeholder="Discord User ID" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Blacklist</button>
+        </form>
+        <div id="blacklist-list" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- AI Session Moods -->
+    <div class="p-6 rounded-2xl bg-zinc-900/70 border border-zinc-800 space-y-4">
+      <h2 class="text-lg font-bold text-white">AI Session Moods (!behave / !resetbehave)</h2>
+      <form onsubmit="saveMood(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input id="mood-uid" required placeholder="Target User ID" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+        <input id="mood-desc" required placeholder="Mood / behavior directive" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white" />
+        <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Set Behavior</button>
+      </form>
+      <div id="moods-list" class="space-y-2 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+    let currentMaint = false;
+
+    async function loadAdminState() {
+      const data = await (await fetch('/api/admin/state')).json();
+      currentMaint = !!data.maintenance_mode;
+      const btn = document.getElementById('maint-btn');
+      btn.textContent = currentMaint ? 'ENABLED (Click to Disable)' : 'DISABLED (Click to Enable)';
+      btn.className = currentMaint
+        ? 'px-5 py-2.5 rounded-xl font-semibold text-sm transition bg-rose-600 hover:bg-rose-500 text-white'
+        : 'px-5 py-2.5 rounded-xl font-semibold text-sm transition bg-emerald-600 hover:bg-emerald-500 text-white';
+
+      document.getElementById('owners-list').innerHTML = (data.owners || []).map(id => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-950 border border-zinc-800">
+          <code class="text-amber-400">${id}</code>
+          ${id !== '{{ owner_id }}' ? `<button onclick="removeOwner('${id}')" class="text-xs text-rose-400 hover:underline">Remove</button>` : '<span class="text-xs text-zinc-500">Primary</span>'}
+        </div>
+      `).join('');
+
+      document.getElementById('blacklist-list').innerHTML = (data.blacklist || []).length ? data.blacklist.map(id => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-950 border border-zinc-800">
+          <code class="text-rose-400">${id}</code>
+          <button onclick="removeBlacklist('${id}')" class="text-xs text-emerald-400 hover:underline">Grant Mercy</button>
+        </div>
+      `).join('') : '<p class="text-zinc-500 text-xs">No blacklisted users.</p>';
+
+      document.getElementById('moods-list').innerHTML = (data.moods || []).length ? data.moods.map(m => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-950 border border-zinc-800">
+          <div><code class="text-indigo-400">${m.user_id}</code> <span class="text-zinc-300 ml-2">${m.mood_description}</span></div>
+          <button onclick="deleteMood('${m.user_id}')" class="text-xs text-rose-400 hover:underline">Reset</button>
+        </div>
+      `).join('') : '<p class="text-zinc-500 text-xs">No active AI session moods.</p>';
+    }
+
+    async function toggleMaintenance() {
+      await fetch('/api/admin/maintenance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: !currentMaint })
+      });
+      loadAdminState();
+    }
+
+    async function addOwner(e) {
+      e.preventDefault();
+      await fetch('/api/admin/owners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: document.getElementById('owner-uid').value })
+      });
+      e.target.reset();
+      loadAdminState();
+    }
+
+    async function removeOwner(id) {
+      await fetch('/api/admin/owners', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: id })
+      });
+      loadAdminState();
+    }
+
+    async function addBlacklist(e) {
+      e.preventDefault();
+      await fetch('/api/admin/blacklist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: document.getElementById('bl-uid').value })
+      });
+      e.target.reset();
+      loadAdminState();
+    }
+
+    async function removeBlacklist(id) {
+      await fetch('/api/admin/blacklist', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: id })
+      });
+      loadAdminState();
+    }
+
+    async function saveMood(e) {
+      e.preventDefault();
+      await fetch('/api/admin/moods', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: document.getElementById('mood-uid').value,
+          mood_description: document.getElementById('mood-desc').value
+        })
+      });
+      e.target.reset();
+      loadAdminState();
+    }
+
+    async function deleteMood(id) {
+      await fetch('/api/admin/moods', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: id })
+      });
+      loadAdminState();
+    }
+
+    loadAdminState();
+  </script>
+</body>
+</html>
